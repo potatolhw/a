@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102a23">
+  <meta name="description" content="研途 · 面向中南大学软件工程 2026 级本科生的 2026—2029 保研规划台">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="研途">
+  <meta name="format-detection" content="telephone=no">
+  <title>研途 · 保研规划台</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="侧边栏">
+    <div class="brand">
+      <div class="seal" aria-hidden="true">研</div>
+      <div class="brand-copy">
+        <div class="brand-name">研途</div>
+        <div class="brand-tagline">保研规划台</div>
+      </div>
+    </div>
+    <div class="brand-rule">
+      <span>BAOYAN ATLAS</span>
+      <span>2026—2029</span>
+    </div>
+
+    <section class="side-profile" aria-label="当前计划坐标">
+      <div class="side-label">当前坐标</div>
+      <div class="side-school">中南大学 · 软件工程</div>
+      <div class="side-grade">2026 级本科 · 大一上</div>
+      <div class="side-week-card">
+        <div class="side-week-head">
+          <span class="live-dot"></span>
+          <span id="sideWeekLabel">2026.12 第 3 周</span>
+        </div>
+        <div class="side-week-date" id="sideWeekDate">12.14–12.20</div>
+        <div class="progress-track">
+          <span id="sideProgressBar" class="progress-fill"></span>
+        </div>
+        <div class="side-progress-caption">
+          <span>本周焦点</span>
+          <span id="sideProgressText">0 / 6</span>
+        </div>
+      </div>
+      <div class="side-target">
+        <span class="side-target-label">目标</span>
+        <span>2029 夏令营 / 预推免 · 2030 入学</span>
+      </div>
+    </section>
+
+    <nav class="side-nav" aria-label="主导航">
+      <button class="nav-item" type="button" data-nav="dashboard">
+        <span class="nav-no">01</span>
+        <span class="nav-name">总览</span>
+        <span class="nav-en">OVERVIEW</span>
+        <span class="nav-arrow" aria-hidden="true">→</span>
+      </button>
+      <button class="nav-item" type="button" data-nav="weekly">
+        <span class="nav-no">02</span>
+        <span class="nav-name">周节奏</span>
+        <span class="nav-en">WEEKLY</span>
+        <span class="nav-arrow" aria-hidden="true">→</span>
+      </button>
+      <button class="nav-item" type="button" data-nav="roadmap">
+        <span class="nav-no">03</span>
+        <span class="nav-name">月度路线</span>
+        <span class="nav-en">ROADMAP</span>
+        <span class="nav-arrow" aria-hidden="true">→</span>
+      </button>
+      <button class="nav-item" type="button" data-nav="milestones">
+        <span class="nav-no">04</span>
+        <span class="nav-name">关键节点</span>
+        <span class="nav-en">MILESTONES</span>
+        <span class="nav-arrow" aria-hidden="true">→</span>
+      </button>
+      <button class="nav-item" type="button" data-nav="targets">
+        <span class="nav-no">05</span>
+        <span class="nav-name">目标与档案</span>
+        <span class="nav-en">TARGETS</span>
+        <span class="nav-arrow" aria-hidden="true">→</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="side-save">
+        <span class="save-dot" id="saveDot"></span>
+        <span id="storageState">本地自动保存</span>
+      </div>
+      <p>每周打卡、复盘与档案都会保存在当前浏览器。</p>
+    </div>
+  </aside>
+
+  <button class="sidebar-scrim" id="sidebarScrim" type="button" tabindex="-1" aria-label="关闭导航"></button>
+
+  <div class="app-main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu" id="menuBtn" type="button" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="topbar-context">
+          <span class="live-dot"></span>
+          <span id="planStateLabel">加载中…</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="today-label" id="todayLabel"></span>
+        <button class="topbtn" type="button" data-action="import">导入</button>
+        <button class="topbtn" type="button" data-action="export">导出</button>
+      </div>
+    </header>
+
+    <main class="page-wrap" id="pageWrap">
+      <section class="page" id="page-dashboard" data-page="dashboard" aria-label="总览"></section>
+      <section class="page" id="page-weekly" data-page="weekly" aria-label="周节奏"></section>
+      <section class="page" id="page-roadmap" data-page="roadmap" aria-label="月度路线"></section>
+      <section class="page" id="page-milestones" data-page="milestones" aria-label="关键节点"></section>
+      <section class="page" id="page-targets" data-page="targets" aria-label="目标与档案"></section>
+    </main>
+
+    <footer class="app-footer">
+      <span class="footer-brand">研途 / BAOYAN ATLAS</span>
+      <span>周次按周一至周日、以周四所在月份归属作近似排布；实际以中南大学校历、学院推免细则与目标院校当年招生简章为准。</span>
+    </footer>
+  </div>
+
+  <dialog class="dialog" id="resetDialog" aria-labelledby="resetTitle">
+    <div class="dialog-mark" aria-hidden="true">!</div>
+    <h2 id="resetTitle">重置全部进度？</h2>
+    <p>这会清空所有打卡、周复盘、个人档案和材料清单，且无法撤销。建议先导出一份备份。</p>
+    <div class="dialog-actions">
+      <button class="btn btn-quiet" type="button" data-dialog="cancel">取消</button>
+      <button class="btn btn-danger" type="button" data-dialog="confirm">确认重置</button>
+    </div>
+  </dialog>
+
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">需要启用 JavaScript 才能使用保研规划台。</div>
+  </noscript>
+
+  <script src="assets/plan-data.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

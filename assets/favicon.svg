@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#102a23"/>
+  <circle cx="32" cy="32" r="23" fill="none" stroke="#e9d9b9" stroke-opacity=".35" stroke-width="1.5"/>
+  <text x="32" y="43" text-anchor="middle" font-family="STZhongsong, SimSun, serif" font-size="34" font-weight="700" fill="#f5ecd8">研</text>
+</svg>
