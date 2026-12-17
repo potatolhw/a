@@ -1,15 +1,15 @@
 /* 研途 · 保研规划台 —— PWA 离线缓存
  * 仅缓存本站静态资源；进度数据只保存在浏览器 localStorage，不经过网络。
  */
-const CACHE_NAME = "yantu-planner-v1";
+const CACHE_NAME = "yantu-mobile-v1";
 const APP_BASE = self.location.href;
 const INDEX_URL = new URL("index.html", APP_BASE).href;
 const PRECACHE_URLS = [
   "index.html",
   "manifest.json",
-  "assets/styles.css",
-  "assets/plan-data.js",
-  "assets/app.js",
+  "assets/styles.css?v=7",
+  "assets/plan-data.js?v=7",
+  "assets/app.js?v=7",
   "assets/favicon.svg",
   "assets/icons/apple-touch-icon.png",
   "assets/icons/icon-192.png",
@@ -33,7 +33,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key.startsWith("yantu-planner-") && key !== CACHE_NAME)
+          .filter((key) => key.startsWith("yantu-mobile-") && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       );
       await self.clients.claim();

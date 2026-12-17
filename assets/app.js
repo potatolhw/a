@@ -11,12 +11,11 @@
   }
 
   const STORAGE_KEY = "yantu.baoyan.planner.v1";
-  const PAGE_IDS = ["dashboard", "weekly", "roadmap", "milestones", "targets"];
+  const PAGE_IDS = ["dashboard", "weekly", "roadmap", "targets"];
   const PAGE_TITLES = {
     dashboard: "总览",
     weekly: "周节奏",
     roadmap: "月度路线",
-    milestones: "关键节点",
     targets: "目标与档案"
   };
   const DAY_NAMES = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
@@ -30,15 +29,89 @@
     { key: "next", label: "下周三大事", hint: "只写 3 件最重要的事，周一先做。", placeholder: "1. …\n2. …\n3. …" }
   ];
   const PROFILE_FIELDS = [
-    { key: "gpa", label: "加权 GPA", placeholder: "待补充", hint: "目标：保持前 3，底线前 5%", type: "input" },
-    { key: "rank", label: "年级排名", placeholder: "3 / 180", hint: "当前 3 / 180；每学期核对", type: "input" },
-    { key: "cet4", label: "CET-4", placeholder: "待补充", hint: "如允许：2026.12 首考", type: "input" },
-    { key: "cet6", label: "CET-6", placeholder: "待补充", hint: "2027.06 首考 500+；最终 550+", type: "input" },
-    { key: "languageOther", label: "雅思 / 托福", placeholder: "待补充 / 非必需", hint: "国内保研非必需项", type: "input" },
-    { key: "experience", label: "科研 / 竞赛 / 实习", placeholder: "暂无 / 待补充", hint: "项目 0–3、ACM、系统赛、开源之夏 / GSoC 都会沉淀在这里", type: "textarea" },
+    { key: "gpa", label: "加权 GPA", placeholder: "待补充", hint: "冲清北：专业前 3；校内资格线：前 40%（2024 级起）", type: "input" },
+    { key: "rank", label: "专业排名", placeholder: "3 / 180", hint: "模板 3 / 180；每学期核对；校内资格线前 40%", type: "input" },
+    { key: "cet4", label: "CET-4", placeholder: "待补充", hint: "如允许：2026.12 首考；北大 CS 营 2026 参考线 525+", type: "input" },
+    { key: "cet6", label: "CET-6", placeholder: "待补充", hint: "首考 500+ → 最终 550+；北大 CS 营 2026 参考线 450+", type: "input" },
+    { key: "languageOther", label: "雅思 / 托福", placeholder: "待补充 / 可选", hint: "北大 CS 营 2026 接受雅思 6.5 / 托福 100+（注意有效期）", type: "input" },
+    { key: "experience", label: "科研 / 竞赛 / 实习", placeholder: "暂无 / 待补充", hint: "项目、论文、竞赛可在总览三个窗口详细编辑；这里写概要", type: "textarea" },
     { key: "directions", label: "意向方向", placeholder: "待补充", hint: "AI 系统 / LLM Infra / AI-native SE", type: "input" }
   ];
   const PROFILE_FIELD_MAP = new Map(PROFILE_FIELDS.map((field) => [field.key, field]));
+  const ACHIEVEMENT_KINDS = ["projects", "papers", "competitions"];
+  const ACHIEVEMENT_CONFIG = {
+    projects: {
+      label: "项目",
+      windowTitle: "项目窗口",
+      en: "PROJECTS",
+      eyebrow: "PROJECT WINDOW · 作品集主线",
+      unit: "项",
+      recordLabel: "项目",
+      listTitle: "我的项目",
+      newButton: "新建项目",
+      newTitle: "新建项目",
+      addButton: "添加项目",
+      saveButton: "保存修改",
+      intro: "4 条规划主线已预置为起点。把角色、状态和成果改成真实进度，规划才会慢慢长成作品集。",
+      fields: [
+        { key: "title", label: "项目名称", type: "text", placeholder: "例如：Mini 推理引擎", span: 2, required: true },
+        { key: "role", label: "我的角色", type: "text", placeholder: "独立开发 / 核心成员 / 负责人", span: 1 },
+        { key: "period", label: "时间", type: "text", placeholder: "2027.09 — 2028.01", span: 1 },
+        { key: "status", label: "进度", type: "select", options: ["规划中", "进行中", "已完成", "已暂停"], span: 1 },
+        { key: "stack", label: "技术栈 / 关键词", type: "text", placeholder: "PyTorch · vLLM · Benchmark", span: 1 },
+        { key: "summary", label: "项目简介", type: "textarea", placeholder: "它解决什么问题？你做了什么？", span: 2, rows: 3 },
+        { key: "outcome", label: "我的成果 / 亮点", type: "textarea", placeholder: "可量化成果、Demo、Benchmark、开源数据、博客…", span: 2, rows: 3 },
+        { key: "link", label: "链接（可选）", type: "text", placeholder: "GitHub / Demo / 技术博客 URL", span: 2 }
+      ]
+    },
+    papers: {
+      label: "论文",
+      windowTitle: "论文窗口",
+      en: "PAPERS & RESEARCH",
+      eyebrow: "PAPER WINDOW · 科研产出",
+      unit: "篇",
+      recordLabel: "论文 / 技术报告",
+      listTitle: "我的论文与报告",
+      newButton: "新建论文",
+      newTitle: "新建论文 / 技术报告",
+      addButton: "添加论文",
+      saveButton: "保存修改",
+      intro: "只记录真实的论文、技术报告、预印本或投稿进展。还没开始时，先在时间线的论文线上推进。",
+      fields: [
+        { key: "title", label: "论文 / 技术报告题目", type: "text", placeholder: "题目暂定也可以，先记下来", span: 2, required: true },
+        { key: "authors", label: "作者 / 顺序", type: "text", placeholder: "张三, 李四, 导师姓名", span: 1 },
+        { key: "venue", label: "会议 / 期刊 / 预印本", type: "text", placeholder: "目标会议 / 期刊 / arXiv", span: 1 },
+        { key: "date", label: "时间", type: "text", placeholder: "2029.03", span: 1 },
+        { key: "status", label: "状态", type: "select", options: ["在写", "已预印本", "已投稿", "已录用", "已发表", "其他"], span: 1 },
+        { key: "summary", label: "摘要 / 核心贡献", type: "textarea", placeholder: "一句话写清问题、方法与贡献…", span: 2, rows: 3 },
+        { key: "link", label: "论文 / DOI / arXiv 链接（可选）", type: "text", placeholder: "https://arxiv.org/abs/…", span: 2 }
+      ]
+    },
+    competitions: {
+      label: "竞赛",
+      windowTitle: "竞赛窗口",
+      en: "COMPETITIONS",
+      eyebrow: "CONTEST WINDOW · 竞赛与认证",
+      unit: "项",
+      recordLabel: "竞赛 / 认证",
+      listTitle: "我的竞赛与认证",
+      newButton: "新建竞赛记录",
+      newTitle: "新建竞赛 / 认证记录",
+      addButton: "添加竞赛记录",
+      saveButton: "保存修改",
+      intro: "只记录真实的参赛与认证结果。ICPC / CCPC 与 CSP 的目标在时间线里，这里留给已经发生或正在推进的成果。",
+      fields: [
+        { key: "title", label: "竞赛 / 认证名称", type: "text", placeholder: "2028 ICPC 亚洲区域赛 · XX站 / CSP 2028.12", span: 2, required: true },
+        { key: "category", label: "类别", type: "select", options: ["ICPC", "CCPC", "CSP", "其他"], span: 1 },
+        { key: "award", label: "奖项 / 成绩", type: "text", placeholder: "银牌 / 380 分 / 区域赛第 X 名", span: 1 },
+        { key: "date", label: "时间", type: "text", placeholder: "2028.12", span: 1 },
+        { key: "status", label: "状态", type: "select", options: ["备赛中", "已报名", "已参赛", "已获奖", "已认证", "其他"], span: 1 },
+        { key: "team", label: "队伍 / 角色", type: "text", placeholder: "队名 · 队长 / 队员；CSP 可填「个人」", span: 2 },
+        { key: "summary", label: "经历 / 复盘", type: "textarea", placeholder: "过题数、排名、罚时、三条复盘…", span: 2, rows: 3 },
+        { key: "link", label: "证书 / 榜单链接（可选）", type: "text", placeholder: "https://…", span: 2 }
+      ]
+    }
+  };
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -101,6 +174,22 @@
 
   function daysBetween(start, end) {
     return Math.round((startOfDay(end).getTime() - startOfDay(start).getTime()) / DAY_MS);
+  }
+
+  function parseISODate(value) {
+    const parts = String(value || "").split("-").map(Number);
+    if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) return null;
+    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+    date.setHours(0, 0, 0, 0);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  function formatYearMonth(date) {
+    return `${date.getFullYear()}.${pad2(date.getMonth() + 1)}`;
+  }
+
+  function monthIndex(date) {
+    return date.getFullYear() * 12 + date.getMonth();
   }
 
   function formatDateTime(value) {
@@ -223,7 +312,28 @@
       }
     }
     return resolved;
-  }).filter(Boolean);
+  }).filter(Boolean).sort((a, b) => a.startDate - b.startDate);
+
+  const timelineConfig = PLAN.timeline || { start: "2026-12-01", end: "2029-11-01", tracks: [], note: "" };
+  const timelineTracks = timelineConfig.tracks || [];
+  const timelineEvents = [];
+  timelineTracks.forEach((track) => {
+    (track.items || []).forEach((item) => {
+      timelineEvents.push({ ...item, track });
+    });
+  });
+  const timelineEventMap = new Map(timelineEvents.map((item) => [item.id, item]));
+  const timelineStartDate = parseISODate(timelineConfig.start) || new Date(2026, 11, 1);
+  const timelineEndDate = parseISODate(timelineConfig.end) || new Date(2029, 10, 1);
+  const timelineMonths = [];
+  for (let cursor = new Date(timelineStartDate.getFullYear(), timelineStartDate.getMonth(), 1); cursor < timelineEndDate; cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)) {
+    timelineMonths.push({
+      key: `${cursor.getFullYear()}-${pad2(cursor.getMonth() + 1)}`,
+      year: cursor.getFullYear(),
+      month: cursor.getMonth() + 1
+    });
+  }
+  const timelineTotalMonths = Math.max(1, timelineMonths.length);
 
   const summerStartWeek = weekMap.get(PLAN.summerCampWeek) || planEndWeek;
   const summerEndWeek = weekMap.get("2029-07-W4") || summerStartWeek;
@@ -346,11 +456,77 @@
      2. 本地状态
      ========================================================= */
 
+  let achievementCounter = 0;
+
+  function newAchievementId(kind) {
+    achievementCounter += 1;
+    return `${kind}-${Date.now().toString(36)}-${achievementCounter.toString(36)}-${Math.floor(Math.random() * 1296).toString(36)}`;
+  }
+
+  function achievementDefaultValue(kind, preset) {
+    const record = {};
+    ACHIEVEMENT_CONFIG[kind].fields.forEach((field) => {
+      if (field.type === "select") {
+        record[field.key] = field.key === "category" && preset && field.options.includes(preset)
+          ? preset
+          : field.options[0];
+      } else {
+        record[field.key] = "";
+      }
+    });
+    return record;
+  }
+
+  function makeDefaultAchievements() {
+    return {
+      projects: PLAN.projects.map((project) => ({
+        id: `plan-project-${project.no}`,
+        title: project.title,
+        role: "",
+        period: project.time,
+        status: "规划中",
+        stack: project.tags.join(" · "),
+        summary: project.desc,
+        outcome: "",
+        link: ""
+      })),
+      papers: [],
+      competitions: []
+    };
+  }
+
+  function normalizeAchievements(rawAchievements) {
+    const base = makeDefaultAchievements();
+    if (!rawAchievements || typeof rawAchievements !== "object") return base;
+    ACHIEVEMENT_KINDS.forEach((kind) => {
+      if (!Array.isArray(rawAchievements[kind])) return;
+      const used = new Set();
+      base[kind] = rawAchievements[kind]
+        .filter((item) => item && typeof item === "object")
+        .map((item) => {
+          let id = asText(item.id).trim();
+          if (!id || used.has(id)) id = newAchievementId(kind);
+          used.add(id);
+          const record = { id };
+          ACHIEVEMENT_CONFIG[kind].fields.forEach((field) => {
+            let value = asText(item[field.key]);
+            if (field.type === "select" && field.options && !field.options.includes(value)) {
+              value = field.options[0];
+            }
+            record[field.key] = value;
+          });
+          return record;
+        });
+    });
+    return base;
+  }
+
   function makeDefaultState() {
     const timestamp = new Date().toISOString();
     return {
       version: PLAN.version,
       profile: { ...PLAN.profileSeed },
+      achievements: makeDefaultAchievements(),
       checks: {},
       reviews: {},
       reviewDrafts: {},
@@ -376,6 +552,8 @@
         }
       });
     }
+
+    base.achievements = normalizeAchievements(raw.achievements);
 
     if (raw.checks && typeof raw.checks === "object") {
       Object.keys(raw.checks).forEach((weekKey) => {
@@ -455,6 +633,10 @@
   let selectedWeekKey = context.week.key;
   let selectedStageId = context.week.stage ? context.week.stage.id : PLAN.stages[0].id;
   let currentPage = "dashboard";
+  let selectedTimelineId = null;
+  let achievementEditor = { kind: "", mode: "edit", id: null, draft: {}, dirty: false };
+  const achievementSelections = { projects: null, papers: null, competitions: null };
+  let achievementOpener = null;
   let iosHintDismissed = false;
   let pendingScrollTarget = null;
   let saveTimer = null;
@@ -671,9 +853,10 @@
     const refs = keyWeekRefs(week);
     if (!refs.length) return "";
     const kinds = refs.map((key) => `<b>${escapeHTML(key.title)}</b>：${escapeHTML(key.detail)}`).join(" ");
+    const targetId = refs[0].timelineId || refs[0].id;
     return `<div class="key-banner">
       <span>关键周提醒 · ${kinds}</span>
-      <button type="button" data-nav="milestones">查看全部节点 →</button>
+      <button type="button" data-timeline-goto="${escapeHTML(targetId)}">在六线时间轴查看 →</button>
     </div>`;
   }
 
@@ -863,7 +1046,6 @@
     if (page === "dashboard") renderDashboard();
     else if (page === "weekly") renderWeekly();
     else if (page === "roadmap") renderRoadmap();
-    else if (page === "milestones") renderMilestones();
     else if (page === "targets") renderTargets();
   }
 
@@ -878,6 +1060,12 @@
     });
     $$(".nav-item").forEach((button) => {
       const active = button.dataset.nav === page;
+      button.classList.toggle("is-active", active);
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
+    $$("[data-mobile-nav]").forEach((button) => {
+      const active = button.dataset.mobileNav === page;
       button.classList.toggle("is-active", active);
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
@@ -943,7 +1131,7 @@
 
   function nextKeyCountHTML() {
     const info = nextKeyInfo();
-    if (!info.key) return "<span>关键节点已全部结束</span>";
+    if (!info.key) return "<span>六线里程碑已全部结束</span>";
     if (info.type === "active") return "<strong>进行中</strong> 保持节奏，及时复盘";
     return `<strong>${info.days}</strong> 天后开始`;
   }
@@ -953,13 +1141,14 @@
     if (!info.key) {
       return `<section class="next-key-card">
         <div class="eyebrow">NEXT MILESTONE</div>
-        <h3>关键节点已全部收束</h3>
-        <p>翻到关键节点页，回看过去三年的节奏。</p>
+        <h3>六线里程碑已全部收束</h3>
+        <p>回到六线时间轴，回看三年的节奏与每一步的沉淀。</p>
         <div class="next-key-count"><span>保研季结束，下一程开始。</span></div>
-        <button class="text-link" type="button" data-nav="milestones">查看全部关键节点 <span>→</span></button>
+        <button class="text-link" type="button" data-timeline-goto="apply-season">回看六线时间轴 <span>→</span></button>
       </section>`;
     }
     const key = info.key;
+    const targetId = key.timelineId || key.id;
     return `<section class="next-key-card">
       <div class="eyebrow">NEXT MILESTONE</div>
       <div class="next-key-top">
@@ -969,7 +1158,7 @@
       <h3>${escapeHTML(key.title)}</h3>
       <p>${escapeHTML(key.detail)}</p>
       <div class="next-key-count">${nextKeyCountHTML()}</div>
-      <button class="text-link" type="button" data-nav="milestones">全部关键节点 <span>→</span></button>
+      <button class="text-link" type="button" data-timeline-goto="${escapeHTML(targetId)}">在六线时间轴查看 <span>→</span></button>
     </section>`;
   }
 
@@ -1016,18 +1205,18 @@
     const info = nextKeyInfo();
     if (!info.key) {
       return `<article class="stat-card">
-        <div class="stat-label">下一个关键节点</div>
+        <div class="stat-label">下一个里程碑</div>
         <div class="stat-value is-text">全部已结束</div>
-        <div class="stat-note">可回看关键节点页</div>
+        <div class="stat-note">可回看六线时间轴</div>
       </article>`;
     }
     const key = info.key;
     const titleClass = key.title.length > 9 ? " is-long" : "";
     const statusText = info.type === "active" ? "进行中" : `${info.days} 天`;
     return `<article class="stat-card">
-      <div class="stat-label">下一个关键节点</div>
+      <div class="stat-label">下一个里程碑</div>
       <div class="stat-value is-text${titleClass}">${escapeHTML(key.title)}</div>
-      <div class="stat-note">${statusText} · ${escapeHTML(keyDateLabel(key))}</div>
+      <div class="stat-note"><button class="stat-timeline-link" type="button" data-timeline-goto="${escapeHTML(key.timelineId || key.id)}">${statusText} · ${escapeHTML(keyDateLabel(key))} →</button></div>
     </article>`;
   }
 
@@ -1082,9 +1271,336 @@
     </div>`;
   }
 
-  function renderDashboard() {
+  /* ---------- 六线时间线 ---------- */
+
+  function timelineDateLabel(event) {
+    if (event.dateLabel) return event.dateLabel;
+    if (event.kind === "point") {
+      const date = parseISODate(event.date);
+      return date ? formatYearMonth(date) : "";
+    }
+    const start = parseISODate(event.start);
+    const end = parseISODate(event.end);
+    if (!start || !end) return "";
+    return `${formatYearMonth(start)} — ${formatYearMonth(end)}`;
+  }
+
+  function timelineEventStart(event) {
+    return event.kind === "point" ? parseISODate(event.date) : parseISODate(event.start);
+  }
+
+  function eventStatus(event) {
+    const today = context.today;
+    if (event.kind === "point") {
+      const date = parseISODate(event.date);
+      if (!date) return { code: "future", label: "计划中" };
+      if (date < today) return { code: "past", label: "已过去" };
+      if (date.getTime() === today.getTime()) return { code: "active", label: "就是今天" };
+      return { code: "future", label: `预计 ${daysBetween(today, date)} 天后` };
+    }
+    const start = parseISODate(event.start);
+    const end = parseISODate(event.end);
+    if (!start || !end) return { code: "future", label: "计划中" };
+    if (today > end) return { code: "past", label: "已结束" };
+    if (today >= start) return { code: "active", label: "进行中" };
+    return { code: "future", label: `${daysBetween(today, start)} 天后开始` };
+  }
+
+  function getTimelineFocusEvent() {
+    if (selectedTimelineId && timelineEventMap.has(selectedTimelineId)) {
+      return timelineEventMap.get(selectedTimelineId);
+    }
+    const active = timelineEvents.find((event) => event.kind === "bar" && eventStatus(event).code === "active");
+    if (active) return active;
+    const future = timelineEvents
+      .filter((event) => {
+        const start = timelineEventStart(event);
+        return start && start > context.today;
+      })
+      .sort((a, b) => timelineEventStart(a) - timelineEventStart(b))[0];
+    if (future) return future;
+    return timelineEvents[timelineEvents.length - 1] || null;
+  }
+
+  function timelineUpcomingEvents(limit) {
+    return timelineEvents
+      .filter((event) => {
+        const start = timelineEventStart(event);
+        return start && start > context.today;
+      })
+      .sort((a, b) => timelineEventStart(a) - timelineEventStart(b))
+      .slice(0, limit);
+  }
+
+  function timelineWeekKey(event) {
+    let date = timelineEventStart(event);
+    if (!date) return null;
+    if (date < planStartWeek.monday) return planStartWeek.key;
+    if (event.kind === "bar") {
+      const firstWeekOfMonth = allWeeks.find((week) => week.monthKey === monthKeyOf(date) && week.weekNo === 1);
+      if (firstWeekOfMonth) {
+        return firstWeekOfMonth.monday < planStartWeek.monday ? planStartWeek.key : firstWeekOfMonth.key;
+      }
+    }
+    if (date > planEndWeek.sunday) date = planEndWeek.sunday;
+    const found = allWeeks.find((week) => date >= week.monday && date <= week.sunday);
+    return found ? found.key : planStartWeek.key;
+  }
+
+  function timelineBarPosition(event) {
+    const start = parseISODate(event.start);
+    const end = parseISODate(event.end);
+    if (!start || !end) return { left: 0, width: 0 };
+    const base = monthIndex(timelineStartDate);
+    const startIndex = Math.max(0, monthIndex(start) - base);
+    const endIndex = Math.min(timelineTotalMonths - 1, monthIndex(end) - base);
+    const span = Math.max(0, endIndex - startIndex + 1);
+    return {
+      left: (startIndex / timelineTotalMonths) * 100,
+      width: (span / timelineTotalMonths) * 100
+    };
+  }
+
+  function timelinePointPosition(event) {
+    const date = parseISODate(event.date);
+    if (!date) return 0;
+    const total = timelineEndDate.getTime() - timelineStartDate.getTime();
+    if (!total) return 0;
+    return Math.max(0, Math.min(100, ((date.getTime() - timelineStartDate.getTime()) / total) * 100));
+  }
+
+  function timelineTodayPercent() {
+    const total = timelineEndDate.getTime() - timelineStartDate.getTime();
+    if (!total) return 0;
+    return Math.max(0, Math.min(100, ((context.today.getTime() - timelineStartDate.getTime()) / total) * 100));
+  }
+
+  function timelineItemHTML(event, track, focusId) {
+    const status = eventStatus(event);
+    const classes = ["tl-item", event.kind === "bar" ? "tl-bar" : "tl-point", `tone-${track.tone}`];
+    if (status.code === "active") classes.push("is-active");
+    if (status.code === "past") classes.push("is-past");
+    if (status.code === "future") classes.push("is-future");
+    if (event.key) classes.push("is-key");
+    if (event.optional) classes.push("is-optional");
+    if (event.labelSide === "left") classes.push("label-left");
+    const selected = event.id === focusId;
+    if (selected) classes.push("is-selected");
+    const ariaLabel = `${track.name}，${timelineDateLabel(event)}，${event.title}，${status.label}。点击查看说明`;
+    const shared = `class="${classes.join(" ")}" type="button" data-timeline-id="${escapeHTML(event.id)}" aria-pressed="${selected ? "true" : "false"}" aria-label="${escapeHTML(ariaLabel)}" title="${escapeHTML(event.title)}"`;
+
+    if (event.kind === "bar") {
+      const position = timelineBarPosition(event);
+      return `<button ${shared} style="left:calc(${position.left.toFixed(4)}% + 2px);width:calc(${position.width.toFixed(4)}% - 4px);"><span class="tl-bar-label">${escapeHTML(event.short || event.title)}</span></button>`;
+    }
+
+    return `<button ${shared} style="left:${timelinePointPosition(event).toFixed(4)}%"><span class="tl-point-dot" aria-hidden="true"></span><span class="tl-point-copy"><span class="tl-point-date">${escapeHTML(timelineDateLabel(event))}</span><strong>${escapeHTML(event.short || event.title)}</strong></span></button>`;
+  }
+
+  function timelineAxisHTML() {
+    const years = [];
+    timelineMonths.forEach((month) => {
+      const last = years[years.length - 1];
+      if (last && last.year === month.year) last.count += 1;
+      else years.push({ year: month.year, count: 1 });
+    });
+    const yearsHTML = years.map((group) => `<span class="tl-year" style="width:${((group.count / timelineTotalMonths) * 100).toFixed(4)}%">${group.year}</span>`).join("");
+    const monthsHTML = timelineMonths.map((month) => `<span class="tl-month${month.month % 3 === 1 ? " is-quarter" : ""}${month.month === 1 ? " is-year-start" : ""}">${pad2(month.month)}</span>`).join("");
+    return `<div class="tl-axis">
+      <div class="tl-axis-label">
+        <span class="tl-axis-kicker">SIX LINES</span>
+        <span class="tl-today-chip"><i aria-hidden="true"></i>今天 ${formatMD(context.today)}</span>
+      </div>
+      <div class="tl-axis-main" aria-label="时间刻度：2026 年 12 月至 2029 年 10 月">
+        <div class="tl-years">${yearsHTML}</div>
+        <div class="tl-months">${monthsHTML}</div>
+      </div>
+    </div>`;
+  }
+
+  function timelineLaneHTML(track, focusId) {
+    const grid = timelineMonths.map((month) => `<span${month.month === 1 ? ' class="is-year-start"' : ""}></span>`).join("");
+    const todayVisible = context.today >= timelineStartDate && context.today <= timelineEndDate;
+    const todayLine = todayVisible ? `<span class="tl-now-line" style="left:${timelineTodayPercent().toFixed(4)}%" aria-hidden="true"></span>` : "";
+    const items = (track.items || []).map((item) => {
+      const event = timelineEventMap.get(item.id) || { ...item, track };
+      return timelineItemHTML(event, track, focusId);
+    }).join("");
+    return `<div class="tl-lane tone-${track.tone}" data-track="${escapeHTML(track.id)}">
+      <div class="tl-lane-head">
+        <span class="tl-lane-mark" aria-hidden="true"></span>
+        <div><strong>${escapeHTML(track.name)}</strong><small>${escapeHTML(track.sub || "")}</small></div>
+      </div>
+      <div class="tl-lane-plot" aria-label="${escapeHTML(track.name)}时间线">
+        <div class="tl-grid" aria-hidden="true">${grid}</div>
+        ${todayLine}
+        ${items}
+      </div>
+    </div>`;
+  }
+
+  function timelineDetailHTML(event) {
+    if (!event) {
+      return '<article class="tl-detail" id="timelineDetail"><h3>时间线正在整理</h3></article>';
+    }
+    const track = event.track;
+    const status = eventStatus(event);
+    const windowKind = event.window || track.window;
+    const windowConfig = windowKind ? ACHIEVEMENT_CONFIG[windowKind] : null;
+    const weekKey = timelineWeekKey(event);
+    let actions = "";
+    if (windowConfig) {
+      actions += `<button class="tl-action tl-action-accent" type="button" data-open-window="${escapeHTML(windowKind)}"${event.preset ? ` data-window-preset="${escapeHTML(event.preset)}"` : ""}>打开${escapeHTML(windowConfig.windowTitle)} <span aria-hidden="true">↗</span></button>`;
+    }
+    if (weekKey) {
+      actions += `<button class="tl-action" type="button" data-jump-week="${escapeHTML(weekKey)}">查看对应周计划 <span aria-hidden="true">→</span></button>`;
+    }
+    if (event.nav && PAGE_IDS.includes(event.nav)) {
+      actions += `<button class="tl-action" type="button" data-nav="${escapeHTML(event.nav)}">前往${escapeHTML(PAGE_TITLES[event.nav])} <span aria-hidden="true">→</span></button>`;
+    }
+    const bullets = (event.bullets || []).map((bullet) => `<li>${escapeHTML(bullet)}</li>`).join("");
+    return `<article class="tl-detail tone-${track.tone}" id="timelineDetail" aria-live="polite">
+      <div class="tl-detail-head">
+        <span class="tl-detail-track"><i aria-hidden="true"></i>${escapeHTML(track.name)}</span>
+        <span class="tl-detail-date">${escapeHTML(timelineDateLabel(event))}</span>
+        <span class="tl-detail-status is-${status.code}">${escapeHTML(status.label)}</span>
+      </div>
+      <h3>${escapeHTML(event.title)}</h3>
+      <p class="tl-detail-desc">${escapeHTML(event.desc || "")}</p>
+      <ul class="tl-detail-bullets">${bullets}</ul>
+      <div class="tl-detail-target"><span aria-hidden="true">✦</span><strong>${escapeHTML(event.target || "")}</strong></div>
+      <div class="tl-detail-actions">${actions}</div>
+    </article>`;
+  }
+
+  function timelineUpcomingHTML(focusId) {
+    const upcoming = timelineUpcomingEvents(3);
+    const rows = upcoming.length
+      ? upcoming.map((event) => `<li><button class="tl-up-item tone-${event.track.tone}${event.id === focusId ? " is-current" : ""}" type="button" data-timeline-id="${escapeHTML(event.id)}">
+          <span class="tl-up-mark" aria-hidden="true"></span>
+          <span class="tl-up-copy"><small>${escapeHTML(event.track.name)} · ${escapeHTML(timelineEventStart(event) ? formatYearMonth(timelineEventStart(event)) : "")}</small><strong>${escapeHTML(event.short || event.title)}</strong></span>
+          <span class="tl-up-arrow" aria-hidden="true">↗</span>
+        </button></li>`).join("")
+      : '<li class="tl-up-empty">暂未安排后续条目</li>';
+    return `<aside class="tl-upcoming" aria-labelledby="tlUpcomingTitle">
+      <div class="tl-upcoming-head">
+        <div><div class="eyebrow">NEXT UP</div><h3 id="tlUpcomingTitle">接下来</h3></div>
+        <span class="tl-upcoming-count">${upcoming.length} 项</span>
+      </div>
+      <ol class="tl-up-list">${rows}</ol>
+      <p class="tl-upcoming-note">点选条目，在上方时间轴同步高亮。</p>
+    </aside>`;
+  }
+
+  function timelineBoardHTML() {
+    const focus = getTimelineFocusEvent();
+    const focusId = focus ? focus.id : "";
+    if (focus) selectedTimelineId = focus.id;
+    return `<section class="tl-board" id="sixLineTimeline" aria-labelledby="sixLineTitle">
+      <header class="tl-head">
+        <div class="tl-head-copy">
+          <div class="eyebrow">SIX-LINE ROADMAP · 政策校准版</div>
+          <h2 id="sixLineTitle">六线总时间轴 <span>2026.12 — 2029.10</span></h2>
+          <p>把 ICPC / CCPC、CSP 与英语、项目、论文、申请放进同一张图。点击任意条目看执行说明；校内资格与清北口径见下方「政策校准」。</p>
+        </div>
+        <div class="tl-legend" aria-label="图例">
+          <span><i class="tl-legend-bar"></i>阶段任务</span>
+          <span><i class="tl-legend-dot"></i>考试 / 节点</span>
+          <span><i class="tl-legend-star">✦</i>关键窗口</span>
+        </div>
+      </header>
+      <div class="tl-swipe-hint" aria-hidden="true"><span>← 左右滑动看三年 →</span><span>点色条看详情</span></div>
+      <div class="tl-scroll" tabindex="0" aria-label="六线时间轴，可横向滚动">
+        <div class="tl-canvas">
+          ${timelineAxisHTML()}
+          <div class="tl-lanes">${timelineTracks.map((track) => timelineLaneHTML(track, focusId)).join("")}</div>
+        </div>
+      </div>
+      <p class="tl-foot-note">${escapeHTML(timelineConfig.note || "")}</p>
+      <div class="tl-detail-grid">
+        ${timelineDetailHTML(focus)}
+        ${timelineUpcomingHTML(focusId)}
+      </div>
+    </section>`;
+  }
+
+  function refreshTimelineSelection() {
+    const event = timelineEventMap.get(selectedTimelineId);
+    if (!event) return;
+    $$("#sixLineTimeline .tl-item").forEach((button) => {
+      const active = button.dataset.timelineId === event.id;
+      button.classList.toggle("is-selected", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    $$("#sixLineTimeline .tl-up-item").forEach((button) => {
+      button.classList.toggle("is-current", button.dataset.timelineId === event.id);
+    });
+    const detail = $("#timelineDetail");
+    if (detail) detail.outerHTML = timelineDetailHTML(event);
+  }
+
+  function selectTimelineEvent(id) {
+    if (!timelineEventMap.has(id)) return;
+    selectedTimelineId = id;
+    refreshTimelineSelection();
+  }
+
+  /* ---------- 成果窗口 ---------- */
+
+  function achievementIcon(kind) {
+    if (kind === "projects") {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="m8.5 9.5-2.5 2.5 2.5 2.5M15.5 9.5 18 12l-2.5 2.5M13.2 8l-2.4 8"></path></svg>';
+    }
+    if (kind === "papers") {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h4M10.2 13h4.6M10.2 17h4.6"></path></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v4a4 4 0 0 1-8 0z"></path><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"></path></svg>';
+  }
+
+  function achievementSummaryText(kind) {
+    const count = state.achievements[kind].length;
+    return count ? `${count} 条记录` : "尚无记录 · 点此添加";
+  }
+
+  function achievementDateText(kind, item) {
+    return kind === "projects" ? asText(item.period) : asText(item.date);
+  }
+
+  function heroCountdownMiniHTML() {
+    const countdown = summerCountdown();
+    if (countdown.type === "upcoming") {
+      return `<div class="hero-countdown-mini" aria-label="${escapeHTML(countdown.label)}：${countdown.days} 天">
+        <div class="hero-countdown-head"><span class="live-dot"></span><span>${escapeHTML(countdown.label)}</span></div>
+        <div class="hero-countdown-value"><strong>${countdown.days}</strong><span>天</span></div>
+        <div class="hero-countdown-note">${escapeHTML(countdown.note)}</div>
+      </div>`;
+    }
+    return `<div class="hero-countdown-mini">
+      <div class="hero-countdown-head"><span class="live-dot"></span><span>${escapeHTML(countdown.label)}</span></div>
+      <div class="hero-countdown-value is-live"><strong>${escapeHTML(countdown.text)}</strong></div>
+      <div class="hero-countdown-note">${escapeHTML(countdown.note)}</div>
+    </div>`;
+  }
+
+  function heroWindowsHTML() {
+    const launchers = ACHIEVEMENT_KINDS.map((kind) => {
+      const config = ACHIEVEMENT_CONFIG[kind];
+      return `<button class="hero-win-launch win-${kind}" type="button" data-open-window="${kind}">
+        <span class="hero-win-icon">${achievementIcon(kind)}</span>
+        <span class="hero-win-copy"><strong>${escapeHTML(config.windowTitle)}</strong><small data-window-summary="${kind}">${escapeHTML(achievementSummaryText(kind))}</small></span>
+        <span class="hero-win-open">打开 <span aria-hidden="true">↗</span></span>
+      </button>`;
+    }).join("");
+    return `<div class="hero-windows-panel">
+      <div class="hero-windows-head"><span>成果窗口</span><small>点击打开 · 随时编辑</small></div>
+      <div class="hero-window-launchers">${launchers}</div>
+    </div>`;
+  }
+
+  function overviewHeroHTML() {
     const week = context.week;
     const profile = state.profile;
+    const policy = PLAN.policy;
     const missing = profileStats().missing;
     const heroKicker = context.isBefore
       ? `计划将于 ${formatYMD(planStartWeek.monday)} 启动`
@@ -1099,55 +1615,410 @@
         : "CET-6 500+ → 550+";
     const missingHTML = missing.length
       ? `<div class="hero-missing">
-          <span class="hero-missing-label">待补充</span>
-          <span>${missing.map((field) => escapeHTML(field.label)).join(" · ")}</span>
+          <span class="hero-missing-label">档案待补 ${missing.length} 项</span>
+          <span class="hero-missing-list">${missing.map((field) => escapeHTML(field.label)).join(" · ")}</span>
           <button type="button" data-nav="targets">去完善 →</button>
         </div>`
-      : "";
+      : '<div class="hero-missing"><span class="hero-missing-label">档案已完整</span><span>把精力留给六条主线的执行。</span></div>';
+    return `<section class="overview-hero" aria-labelledby="heroTitle">
+      <svg class="hero-contours" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="none" stroke="rgba(245,235,216,.075)" stroke-width="1">
+          <path d="M-40 380 C 120 300 180 420 330 350 S 580 260 940 340"></path>
+          <path d="M-40 410 C 130 330 210 450 360 380 S 620 290 940 370"></path>
+          <path d="M-40 440 C 140 360 230 480 390 410 S 660 320 940 400"></path>
+          <path d="M-40 470 C 150 390 250 510 420 440 S 700 350 940 430"></path>
+          <path d="M-40 120 C 160 60 230 170 420 100 S 700 10 940 85"></path>
+        </g>
+      </svg>
+      <div class="overview-hero-copy">
+        <div class="hero-eyebrow"><span class="live-dot"></span>${escapeHTML(heroKicker)}</div>
+        <h1 id="heroTitle">六线并进，<br>把 <em>2029</em> 拆成今天。</h1>
+        <p class="hero-sub"><span>中南大学 · 软件工程 · 2026 级本科</span><span>目标：${escapeHTML(PLAN.targetLine)}</span></p>
+        <div class="hero-chips">
+          <span class="chip chip-light">${escapeHTML(rankChip)}</span>
+          <span class="chip chip-light">${escapeHTML(englishChip)}</span>
+          <span class="chip chip-light">AI 系统 / LLM Infra</span>
+          <span class="chip chip-light">AI-native 软件工程</span>
+          ${policy ? `<button class="chip chip-policy" type="button" data-scroll-policy>政策校准 · ${(policy.sources || []).length} 份官方通知 <span aria-hidden="true">↓</span></button>` : ""}
+        </div>
+        ${missingHTML}
+      </div>
+      <aside class="overview-hero-side">
+        ${heroCountdownMiniHTML()}
+        ${heroWindowsHTML()}
+      </aside>
+    </section>`;
+  }
 
+  function policySectionHTML() {
+    const policy = PLAN.policy;
+    if (!policy) return "";
+    const facts = (policy.facts || []).map((fact) => `<article class="policy-card tone-${escapeHTML(fact.tone || "jade")}">
+      <div class="policy-card-head"><span class="policy-no">${escapeHTML(fact.no || "")}</span><span class="policy-kicker">${escapeHTML(fact.kicker || "")}</span></div>
+      <h3>${escapeHTML(fact.title || "")}</h3>
+      <ul class="policy-points">${(fact.points || []).map((point) => `<li>${escapeHTML(point)}</li>`).join("")}</ul>
+    </article>`).join("");
+    const groups = [];
+    (policy.sources || []).forEach((source) => {
+      let group = groups.find((item) => item.name === source.group);
+      if (!group) {
+        group = { name: source.group || "官方来源", items: [] };
+        groups.push(group);
+      }
+      group.items.push(source);
+    });
+    const sourcesHTML = groups.map((group) => `<div class="policy-source-group">
+      <h4>${escapeHTML(group.name)}</h4>
+      <ul>${group.items.map((source) => `<li><a href="${escapeHTML(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.label)} <span aria-hidden="true">↗</span></a><small>${escapeHTML(source.meta || "")}</small></li>`).join("")}</ul>
+    </div>`).join("");
+    const count = (policy.sources || []).length;
+    return `<section class="policy-band" id="policyBasis" aria-labelledby="policyTitle">
+      <div class="policy-head">
+        <div class="policy-head-copy">
+          <div class="eyebrow">POLICY CHECK · 官方口径校准</div>
+          <h2 id="policyTitle">先过校内资格线，再谈清北。</h2>
+          <p>${escapeHTML(policy.intro || "")}</p>
+        </div>
+        <div class="policy-verified"><span class="policy-verified-dot"></span><strong>${count}</strong><small>份官方通知已核对<br>更新于 ${escapeHTML(policy.updatedAt || "")}</small></div>
+      </div>
+      <div class="policy-grid">${facts}</div>
+      <p class="policy-foot">${escapeHTML(policy.foot || "")}</p>
+      <details class="policy-sources">
+        <summary><span>查看官方依据与适用年度</span><small>${count} 份来源 · 点击展开</small></summary>
+        <div class="policy-source-grid">${sourcesHTML}</div>
+        <p class="policy-source-note">外部链接会打开官网或官方 PDF；部分校内 OA 页面需要校园网。政策以推免当年最新通知为准。</p>
+      </details>
+    </section>`;
+  }
+
+  function achievementDockHTML() {
+    const cards = ACHIEVEMENT_KINDS.map((kind) => {
+      const config = ACHIEVEMENT_CONFIG[kind];
+      const items = state.achievements[kind];
+      let preview = "";
+      if (!items.length) {
+        preview = `<div class="dock-empty"><strong>还没有${escapeHTML(config.label)}记录</strong><span>打开窗口，从第一条真实成果开始。</span></div>`;
+      } else {
+        const rows = items.slice(0, 3).map((item) => `<li><span class="dock-row-dot" aria-hidden="true"></span><span class="dock-row-title">${escapeHTML(item.title || "未命名")}</span><em>${escapeHTML(item.status || "")}</em></li>`).join("");
+        const more = items.length > 3 ? `<span class="dock-more">另有 ${items.length - 3} 条记录，打开窗口查看全部</span>` : "";
+        preview = `<ul class="dock-list">${rows}</ul>${more}`;
+      }
+      return `<article class="dock-window win-${kind}" data-dock-kind="${kind}">
+        <header class="dock-top">
+          <span class="dock-icon">${achievementIcon(kind)}</span>
+          <div><span class="dock-en">${escapeHTML(config.en)}</span><h3>${escapeHTML(config.windowTitle)}</h3></div>
+          <span class="dock-count">${escapeHTML(achievementSummaryText(kind))}</span>
+        </header>
+        <div class="dock-body">${preview}</div>
+        <button class="dock-open" type="button" data-open-window="${kind}"><span>${items.length ? "打开并编辑" : `打开${escapeHTML(config.label)}窗口`}</span><span aria-hidden="true">↗</span></button>
+      </article>`;
+    }).join("");
+    return `<section class="section-block achievement-section" id="achievementDock" aria-labelledby="dockTitle">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">ACHIEVEMENT WINDOWS</div>
+          <h2 id="dockTitle">我的成果 · 三个可编辑窗口</h2>
+          <p>规划在时间线上，真实成果放进窗口里。项目、论文、竞赛分开管理，改动保存在当前浏览器。</p>
+        </div>
+        <span class="section-note">点开任意窗口开始编辑</span>
+      </div>
+      <div class="dock-grid">${cards}</div>
+    </section>`;
+  }
+
+  function achievementFormFieldHTML(field, value) {
+    const required = field.required ? '<span class="win-required" aria-hidden="true">*</span>' : "";
+    const fieldId = `ach-field-${field.key}`;
+    let control = "";
+    if (field.type === "textarea") {
+      control = `<textarea id="${fieldId}" name="${field.key}" rows="${field.rows || 3}" placeholder="${escapeHTML(field.placeholder || "")}">${escapeHTML(value || "")}</textarea>`;
+    } else if (field.type === "select") {
+      control = `<select id="${fieldId}" name="${field.key}">${(field.options || []).map((option) => `<option value="${escapeHTML(option)}"${option === value ? " selected" : ""}>${escapeHTML(option)}</option>`).join("")}</select>`;
+    } else {
+      control = `<input id="${fieldId}" name="${field.key}" type="text" value="${escapeHTML(value || "")}" placeholder="${escapeHTML(field.placeholder || "")}" autocomplete="off">`;
+    }
+    return `<label class="win-field${field.span === 2 ? " span-2" : ""}" for="${fieldId}"><span class="win-field-label">${escapeHTML(field.label)}${required}</span>${control}</label>`;
+  }
+
+  function achievementListHTML(kind) {
+    const config = ACHIEVEMENT_CONFIG[kind];
+    const items = state.achievements[kind];
+    if (!items.length) {
+      return `<div class="win-list-empty">
+        <span class="win-empty-icon">${achievementIcon(kind)}</span>
+        <strong>还没有${escapeHTML(config.label)}记录</strong>
+        <p>在编辑区填写第一条真实记录，点「${escapeHTML(config.addButton)}」保存。</p>
+      </div>`;
+    }
+    return items.map((item) => {
+      const selected = achievementEditor.mode === "edit" && achievementEditor.id === item.id;
+      const metaParts = [];
+      if (kind === "competitions" && item.category) metaParts.push(item.category);
+      if (item.status) metaParts.push(item.status);
+      const dateText = achievementDateText(kind, item);
+      if (dateText) metaParts.push(dateText);
+      return `<button class="win-list-item${selected ? " is-selected" : ""}" type="button" data-ach-select="${escapeHTML(item.id)}" aria-current="${selected ? "true" : "false"}">
+        <span class="win-list-mark" aria-hidden="true"></span>
+        <span class="win-list-copy"><strong>${escapeHTML(item.title || "未命名")}</strong><small>${escapeHTML(metaParts.join(" · ") || "待补充信息")}</small></span>
+        <span class="win-list-arrow" aria-hidden="true">›</span>
+      </button>`;
+    }).join("");
+  }
+
+  function achievementWindowHTML() {
+    const kind = achievementEditor.kind;
+    if (!kind) return "";
+    const config = ACHIEVEMENT_CONFIG[kind];
+    const items = state.achievements[kind];
+    const editingExisting = achievementEditor.mode === "edit" && Boolean(achievementEditor.id);
+    const draft = achievementEditor.draft || {};
+    const fields = config.fields.map((field) => achievementFormFieldHTML(field, draft[field.key] || "")).join("");
+    const title = editingExisting ? `编辑${config.recordLabel}` : config.newTitle;
+    return `<header class="win-titlebar">
+      <div class="win-tab">
+        <span class="win-app-icon">${achievementIcon(kind)}</span>
+        <div><span class="win-kicker">${escapeHTML(config.eyebrow)}</span><h2 id="achWinTitle">${escapeHTML(config.windowTitle)}</h2></div>
+      </div>
+      <div class="win-title-actions">
+        <span class="win-dirty-state" id="winDirtyState"><i aria-hidden="true"></i>已同步到本机</span>
+        <button class="win-close" type="button" data-ach-close aria-label="关闭${escapeHTML(config.windowTitle)}">×</button>
+      </div>
+    </header>
+    <div class="win-body">
+      <aside class="win-sidebar" aria-label="${escapeHTML(config.listTitle)}">
+        <div class="win-side-head">
+          <div><span class="win-side-eyebrow">${escapeHTML(config.en)}</span><h3>${escapeHTML(config.listTitle)}</h3></div>
+          <span class="win-total">${items.length}<small>${escapeHTML(config.unit)}</small></span>
+        </div>
+        <button class="win-new" type="button" data-ach-new><span aria-hidden="true">＋</span>${escapeHTML(config.newButton)}</button>
+        <div class="win-list" role="list">${achievementListHTML(kind)}</div>
+        <div class="win-side-foot"><span class="win-local-dot"></span>仅保存到当前浏览器 · 可导出备份</div>
+      </aside>
+      <div class="win-editor">
+        <div class="win-editor-inner">
+          <div class="win-editor-head">
+            <div><div class="win-editor-eyebrow">${editingExisting ? "正在编辑" : "新建记录"}</div><h3>${escapeHTML(title)}</h3></div>
+            <span class="win-record-badge">${escapeHTML(config.label)}</span>
+          </div>
+          <p class="win-intro">${escapeHTML(config.intro)}</p>
+          <form id="achievementForm" class="win-form" novalidate>
+            <div class="win-form-grid">${fields}</div>
+            <div class="win-form-error" id="achievementFormError" role="alert" hidden></div>
+            <div class="win-form-foot">
+              <div class="win-form-foot-left">${editingExisting ? '<button class="win-delete" type="button" data-ach-delete>删除这条记录</button>' : ""}</div>
+              <div class="win-form-foot-right">
+                <span class="win-form-hint">${editingExisting ? "当前内容已保存" : "填写名称后添加"}</span>
+                <button class="win-btn win-btn-primary" type="submit" data-ach-save disabled>${escapeHTML(editingExisting ? config.saveButton : config.addButton)}</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function syncAchievementDirtyUI() {
+    const dirty = achievementEditor.dirty;
+    const status = $("#winDirtyState");
+    if (status) {
+      status.classList.toggle("is-dirty", dirty);
+      status.innerHTML = `<i aria-hidden="true"></i>${dirty ? "有未保存修改" : "已同步到本机"}`;
+    }
+    const saveButton = $("[data-ach-save]");
+    if (saveButton) saveButton.disabled = !dirty;
+    const hint = $(".win-form-hint");
+    if (hint) hint.textContent = dirty ? "修改尚未保存" : (achievementEditor.mode === "edit" ? "当前内容已保存" : "填写名称后添加");
+    const error = $("#achievementFormError");
+    if (error && dirty) error.hidden = true;
+  }
+
+  function markAchievementDirty() {
+    if (!achievementEditor.kind) return;
+    achievementEditor.dirty = true;
+    syncAchievementDirtyUI();
+  }
+
+  function renderAchievementWindow(options = {}) {
+    const kind = achievementEditor.kind;
+    if (!kind) return;
+    const shell = $("#achievementWindow");
+    const layer = $("#achievementLayer");
+    if (!shell || !layer) return;
+    shell.innerHTML = achievementWindowHTML();
+    layer.dataset.kind = kind;
+    if (options.focusField) {
+      const field = $("#ach-field-title", shell);
+      if (field) field.focus({ preventScroll: true });
+    } else {
+      shell.focus({ preventScroll: true });
+    }
+  }
+
+  function openAchievementWindow(kind, options = {}) {
+    if (!ACHIEVEMENT_CONFIG[kind]) return;
+    const layer = $("#achievementLayer");
+    const shell = $("#achievementWindow");
+    if (!layer || !shell) return;
+    const items = state.achievements[kind];
+    let selectedId = null;
+    if (options.id && items.some((item) => item.id === options.id)) selectedId = options.id;
+    else if (achievementSelections[kind] && items.some((item) => item.id === achievementSelections[kind])) selectedId = achievementSelections[kind];
+    else if (items.length) selectedId = items[0].id;
+
+    if (selectedId) {
+      const item = items.find((candidate) => candidate.id === selectedId);
+      achievementSelections[kind] = selectedId;
+      achievementEditor = { kind, mode: "edit", id: selectedId, draft: { ...item }, dirty: false };
+    } else {
+      achievementEditor = { kind, mode: "new", id: null, draft: achievementDefaultValue(kind, options.preset || ""), dirty: false };
+    }
+    achievementOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    layer.hidden = false;
+    layer.dataset.kind = kind;
+    document.body.classList.add("window-open");
+    renderAchievementWindow({ focusField: !selectedId });
+  }
+
+  function canDiscardAchievementDraft() {
+    return !achievementEditor.dirty || window.confirm("当前记录有未保存的修改。继续将放弃这些修改。");
+  }
+
+  function closeAchievementWindow(force = false) {
+    if (!achievementEditor.kind) return true;
+    if (!force && !canDiscardAchievementDraft()) return false;
+    const layer = $("#achievementLayer");
+    if (layer) {
+      layer.hidden = true;
+      delete layer.dataset.kind;
+    }
+    document.body.classList.remove("window-open");
+    achievementEditor = { kind: "", mode: "edit", id: null, draft: {}, dirty: false };
+    if (achievementOpener && achievementOpener.isConnected) {
+      achievementOpener.focus({ preventScroll: true });
+    }
+    achievementOpener = null;
+    return true;
+  }
+
+  function selectAchievementForEdit(id) {
+    const kind = achievementEditor.kind;
+    if (!kind) return;
+    if (achievementEditor.mode === "edit" && achievementEditor.id === id) return;
+    if (!canDiscardAchievementDraft()) return;
+    const item = state.achievements[kind].find((candidate) => candidate.id === id);
+    if (!item) return;
+    achievementSelections[kind] = id;
+    achievementEditor = { kind, mode: "edit", id, draft: { ...item }, dirty: false };
+    renderAchievementWindow();
+  }
+
+  function newAchievementRecord() {
+    const kind = achievementEditor.kind;
+    if (!kind) return;
+    if (!canDiscardAchievementDraft()) return;
+    achievementEditor = { kind, mode: "new", id: null, draft: achievementDefaultValue(kind), dirty: false };
+    renderAchievementWindow({ focusField: true });
+  }
+
+  function showAchievementFormError(message, fieldName) {
+    const error = $("#achievementFormError");
+    if (error) {
+      error.textContent = message;
+      error.hidden = false;
+    }
+    if (fieldName) {
+      const input = $(`#ach-field-${fieldName}`);
+      if (input) input.focus({ preventScroll: false });
+    }
+  }
+
+  function readAchievementForm() {
+    const form = $("#achievementForm");
+    if (!form || !achievementEditor.kind) return null;
+    const result = {};
+    ACHIEVEMENT_CONFIG[achievementEditor.kind].fields.forEach((field) => {
+      const input = form.elements.namedItem(field.key);
+      result[field.key] = input ? String(input.value || "").trim() : "";
+    });
+    return result;
+  }
+
+  function refreshAchievementSurfaces() {
+    $$("[data-window-summary]").forEach((element) => {
+      element.textContent = achievementSummaryText(element.dataset.windowSummary);
+    });
+    const dock = $("#achievementDock");
+    if (dock) dock.outerHTML = achievementDockHTML();
+  }
+
+  function saveAchievementForm() {
+    const kind = achievementEditor.kind;
+    if (!kind) return;
+    const config = ACHIEVEMENT_CONFIG[kind];
+    const values = readAchievementForm();
+    if (!values) return;
+    if (!values.title) {
+      showAchievementFormError(`请先填写「${config.fields[0].label}」，再保存。`, "title");
+      return;
+    }
+    const wasNew = achievementEditor.mode === "new";
+    let savedRecord;
+    if (wasNew) {
+      savedRecord = { id: newAchievementId(kind), ...values };
+      state.achievements[kind].push(savedRecord);
+    } else {
+      const list = state.achievements[kind];
+      const index = list.findIndex((item) => item.id === achievementEditor.id);
+      if (index < 0) {
+        showAchievementFormError("这条记录已不存在，请从列表中重新选择。");
+        return;
+      }
+      savedRecord = { ...list[index], ...values };
+      list[index] = savedRecord;
+    }
+    const ok = saveNow({ toastOnError: true });
+    achievementSelections[kind] = savedRecord.id;
+    achievementEditor = { kind, mode: "edit", id: savedRecord.id, draft: { ...savedRecord }, dirty: false };
+    renderAchievementWindow();
+    refreshAchievementSurfaces();
+    showToast(ok ? (wasNew ? `${config.recordLabel}记录已添加。` : `${config.recordLabel}记录已保存。`) : "已更新当前页面，但本地存储不可用。", !ok);
+  }
+
+  function deleteAchievementRecord() {
+    const kind = achievementEditor.kind;
+    const id = achievementEditor.id;
+    if (!kind || !id) return;
+    const list = state.achievements[kind];
+    const index = list.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    const item = list[index];
+    if (!window.confirm(`确定删除「${item.title || "未命名"}」吗？此操作不可撤销。`)) return;
+    list.splice(index, 1);
+    const next = list[Math.min(index, list.length - 1)] || null;
+    if (next) {
+      achievementSelections[kind] = next.id;
+      achievementEditor = { kind, mode: "edit", id: next.id, draft: { ...next }, dirty: false };
+    } else {
+      achievementSelections[kind] = null;
+      achievementEditor = { kind, mode: "new", id: null, draft: achievementDefaultValue(kind), dirty: false };
+    }
+    const ok = saveNow({ toastOnError: true });
+    renderAchievementWindow();
+    refreshAchievementSurfaces();
+    showToast(ok ? "记录已删除。" : "记录已从当前页面删除，但本地存储不可用。", !ok);
+  }
+
+  function renderDashboard() {
+    const week = context.week;
     const root = $("#page-dashboard");
     if (!root) return;
     root.innerHTML = `
       ${iosInstallTipHTML()}
-      <section class="hero" aria-labelledby="heroTitle">
-        <svg class="hero-contours" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true">
-          <g fill="none" stroke="rgba(245,235,216,.075)" stroke-width="1">
-            <path d="M-40 380 C 120 300 180 420 330 350 S 580 260 940 340"></path>
-            <path d="M-40 410 C 130 330 210 450 360 380 S 620 290 940 370"></path>
-            <path d="M-40 440 C 140 360 230 480 390 410 S 660 320 940 400"></path>
-            <path d="M-40 470 C 150 390 250 510 420 440 S 700 350 940 430"></path>
-            <path d="M-40 120 C 160 60 230 170 420 100 S 700 10 940 85"></path>
-          </g>
-        </svg>
-        <div class="hero-copy">
-          <div class="hero-eyebrow"><span class="live-dot"></span>${escapeHTML(heroKicker)}</div>
-          <h1 id="heroTitle">把 <em>2029</em> 的 offer，<br>拆成今天的一周。</h1>
-          <p class="hero-sub">中南大学 · 软件工程 · 2026 级本科<br>目标：${escapeHTML(PLAN.targetLine)}</p>
-          <div class="hero-chips">
-            <span class="chip chip-light">${escapeHTML(rankChip)}</span>
-            <span class="chip chip-light">${escapeHTML(englishChip)}</span>
-            <span class="chip chip-light">AI 系统 / LLM Infra</span>
-            <span class="chip chip-light">AI-native 软件工程</span>
-          </div>
-          ${missingHTML}
-          <div class="hero-actions">
-            <button class="btn btn-cream" type="button" data-scroll-focus>查看本周清单 <span aria-hidden="true">↓</span></button>
-            <button class="btn btn-outline-light" type="button" data-goto-review>打开周复盘</button>
-          </div>
-          <p class="hero-action-note">周次按周一至周日、以周四所在月份归属作近似排布，实际以校历为准。</p>
-        </div>
-        <div class="hero-orbit" aria-label="2029 年夏令营倒计时">
-          <div class="orbit">
-            <div class="orbit-ring ring-1"></div>
-            <div class="orbit-ring ring-2"></div>
-            <div class="orbit-ring ring-3"></div>
-            <span class="orbit-year year-start">2026</span>
-            <span class="orbit-year year-end">2029</span>
-            <span class="orbit-stamp">目标 · 2030 入学</span>
-            ${heroCountdownHTML()}
-          </div>
-        </div>
-      </section>
+      <div class="overview-head">
+        ${overviewHeroHTML()}
+        ${timelineBoardHTML()}
+      </div>
+      ${policySectionHTML()}
 
       <section class="stat-grid" aria-label="计划概览">
         ${statCardFocusHTML(week)}
@@ -1176,7 +2047,7 @@
         </aside>
       </div>
 
-      ${portfolioSectionHTML()}
+      ${achievementDockHTML()}
     `;
     updateProgressUI(week.key);
   }
@@ -1433,8 +2304,9 @@
     if (empty) classes.push("is-empty");
     if (week.isBuffer) classes.push("is-buffer");
     const refs = keyWeekRefs(week);
+    const keyLabel = refs.length > 1 ? `${keyShortLabel(refs[0])} +${refs.length - 1}` : (refs.length ? keyShortLabel(refs[0]) : "");
     const keyButton = refs.length
-      ? `<button type="button" class="week-key" data-jump-week="${escapeHTML(week.key)}" title="${escapeHTML(refs.map((key) => `${key.title}：${key.detail}`).join(" "))}">${escapeHTML(keyShortLabel(refs[0]))}</button>`
+      ? `<button type="button" class="week-key" data-jump-week="${escapeHTML(week.key)}" title="${escapeHTML(refs.map((key) => `${key.title}：${key.detail}`).join(" "))}">${escapeHTML(keyLabel)}</button>`
       : "";
     const tagStack = (current || keyButton)
       ? `<div class="week-cell-tags">${current ? '<span class="week-current-tag">本周</span>' : ""}${keyButton}</div>`
@@ -1543,111 +2415,7 @@
   }
 
   /* =========================================================
-     8. 关键节点
-     ========================================================= */
-
-  function nextMilestoneCardHTML() {
-    const info = nextKeyInfo();
-    if (!info.key) {
-      return `<article class="ms-card ms-next">
-        <div class="eyebrow">NEXT</div>
-        <h2>关键节点已全部收束</h2>
-        <p>回看三年的节奏，把复盘带进下一程。</p>
-      </article>`;
-    }
-    const key = info.key;
-    return `<article class="ms-card ms-next">
-      <div class="eyebrow">NEXT MILESTONE</div>
-      <div class="ms-date">${escapeHTML(keyDateLabel(key))} · ${escapeHTML(formatYMD(key.startDate))} 起</div>
-      <h2>${escapeHTML(key.title)}</h2>
-      <p>${escapeHTML(key.detail)}</p>
-      <div class="ms-next-count">${nextKeyCountHTML()}</div>
-    </article>`;
-  }
-
-  function englishLineHTML() {
-    const rows = keyReminders
-      .filter((key) => key.phase === "english")
-      .map((key) => {
-        const target = key.id === "cet6-first" ? "500+" : "550+";
-        return `<li><span class="eng-date">${escapeHTML(key.fromWeek.monthLabel)}</span><span class="eng-name">${escapeHTML(key.title)}</span><span class="eng-target">${target}</span></li>`;
-      }).join("");
-    return `<article class="ms-card">
-      <div class="ms-card-title"><h3>英语线</h3><span>CET-6 · 550+</span></div>
-      <ul class="english-line">${rows}</ul>
-    </article>`;
-  }
-
-  function applicationLineHTML() {
-    const rows = [
-      ["2029.03", "套磁启动 · 不要等到 4 月"],
-      ["2029.04", "夏令营集中投递 · 15–20 个"],
-      ["2029.06", "夏令营面试 · 每场 24h 内复盘"],
-      ["2029.08", "预推免 · 材料保持更新"],
-      ["2029.09", "九推 / 推免系统 · 确认 offer"]
-    ].map(([date, text]) => `<li><b>${escapeHTML(date)}</b><span>${escapeHTML(text)}</span></li>`).join("");
-    return `<article class="ms-card">
-      <div class="ms-card-title"><h3>申请季</h3><span>2029</span></div>
-      <ul class="application-line">${rows}</ul>
-    </article>`;
-  }
-
-  function timelineItemHTML(key) {
-    const status = keyStatus(key);
-    const dateParts = keyDateParts(key);
-    const itemClasses = ["timeline-item", `tone-${key.tone}`];
-    if (status.code === "active") itemClasses.push("is-active");
-    if (status.code === "past") itemClasses.push("is-past");
-    return `<li class="${itemClasses.join(" ")}">
-      <div class="timeline-date">
-        <span class="t-month${dateParts.crossMonth ? " is-range" : ""}">${escapeHTML(dateParts.month)}</span>
-        <span class="t-weeks">${escapeHTML(dateParts.weeks)}</span>
-        <span class="t-actual">${escapeHTML(formatYMD(key.startDate))} – ${escapeHTML(formatYMD(key.endDate))}</span>
-      </div>
-      <div class="timeline-rail"><span class="timeline-marker"></span></div>
-      <div class="timeline-body">
-        <div class="timeline-top">
-          <span class="tag tone-${escapeHTML(key.tone)}">${escapeHTML(key.tag)}</span>
-          <span class="status-pill is-${status.code}">${escapeHTML(status.label)}</span>
-        </div>
-        <h3>${escapeHTML(key.title)}</h3>
-        <p>${escapeHTML(key.detail)}</p>
-        <button type="button" class="text-link" data-jump-week="${escapeHTML(key.fromWeek.key)}">查看对应周计划 <span>→</span></button>
-      </div>
-    </li>`;
-  }
-
-  function renderMilestones() {
-    const root = $("#page-milestones");
-    if (!root) return;
-    const count = keyReminders.length;
-    root.innerHTML = `
-      ${pageHeadHTML(
-        "MILESTONES",
-        "关键节点",
-        `${count} 个关键周，标记英语、项目与申请季的关键动作。每场面试后 24 小时内复盘。`
-      )}
-      <div class="milestone-summary">
-        ${nextMilestoneCardHTML()}
-        ${englishLineHTML()}
-        ${applicationLineHTML()}
-      </div>
-      <section class="card timeline-card" aria-labelledby="timelineTitle">
-        <div class="timeline-head">
-          <div>
-            <div class="eyebrow">TIMELINE</div>
-            <h2 id="timelineTitle">全部关键节点</h2>
-          </div>
-          <p>状态按今天自动计算；点击任一节点可跳转到对应的周计划。</p>
-        </div>
-        <ol class="timeline">${keyReminders.map(timelineItemHTML).join("")}</ol>
-        <p class="timeline-note">日期由周次换算：周一至周日为一周，归属周四所在月份；第 5 周为缓冲。具体考试、报名、投递与面试时间，以学校、学院与目标院校通知为准。</p>
-      </section>
-    `;
-  }
-
-  /* =========================================================
-     9. 目标与档案
+     8. 目标与档案
      ========================================================= */
 
   function schoolTierHTML(tier) {
@@ -1765,7 +2533,7 @@
             <form id="profileForm" class="profile-form" autocomplete="off">
               <div class="profile-grid">${profileFields}</div>
               <div class="profile-foot">
-                <span class="profile-save-state">输入会自动保存；也可以点右侧确认。</span>
+                <span class="profile-save-state">输入会自动保存；也可以点「保存档案」确认。</span>
                 <button class="btn btn-primary" type="submit">保存档案</button>
               </div>
             </form>
@@ -1849,11 +2617,14 @@
       const candidate = parsed && typeof parsed === "object"
         ? (parsed.state && typeof parsed.state === "object" ? parsed.state : parsed)
         : null;
-      if (!candidate || (!("profile" in candidate) && !("checks" in candidate) && !("reviews" in candidate) && !("materials" in candidate))) {
+      if (!candidate || (!("profile" in candidate) && !("checks" in candidate) && !("reviews" in candidate) && !("materials" in candidate) && !("achievements" in candidate))) {
         throw new Error("不是有效的保研规划备份");
       }
       const nextState = normalizeState(parsed);
+      closeAchievementWindow(true);
       state = nextState;
+      selectedTimelineId = null;
+      ACHIEVEMENT_KINDS.forEach((kind) => { achievementSelections[kind] = null; });
       selectedWeekKey = context.week.key;
       selectedStageId = context.week.stage ? context.week.stage.id : PLAN.stages[0].id;
       const ok = saveNow();
@@ -1866,7 +2637,10 @@
   }
 
   function resetEverything() {
+    closeAchievementWindow(true);
     state = makeDefaultState();
+    selectedTimelineId = null;
+    ACHIEVEMENT_KINDS.forEach((kind) => { achievementSelections[kind] = null; });
     selectedWeekKey = context.week.key;
     selectedStageId = context.week.stage ? context.week.stage.id : PLAN.stages[0].id;
     const ok = saveNow();
@@ -1920,6 +2694,11 @@
     if (scrim) scrim.addEventListener("click", closeSidebar);
 
     document.addEventListener("click", (event) => {
+      const mobileNavTrigger = event.target.closest("[data-mobile-nav]");
+      if (mobileNavTrigger) {
+        go(mobileNavTrigger.dataset.mobileNav);
+        return;
+      }
       const navTrigger = event.target.closest("[data-nav]");
       if (navTrigger) {
         go(navTrigger.dataset.nav);
@@ -1934,6 +2713,50 @@
           return;
         }
         handleAction(actionTrigger.dataset.action);
+        return;
+      }
+      const timelineTrigger = event.target.closest("[data-timeline-id]");
+      if (timelineTrigger) {
+        selectTimelineEvent(timelineTrigger.dataset.timelineId);
+        return;
+      }
+      const timelineGoto = event.target.closest("[data-timeline-goto]");
+      if (timelineGoto) {
+        selectedTimelineId = timelineGoto.dataset.timelineGoto;
+        go("dashboard", { scrollTarget: "sixLineTimeline" });
+        return;
+      }
+      const policyTrigger = event.target.closest("[data-scroll-policy]");
+      if (policyTrigger) {
+        const policyTarget = $("#policyBasis");
+        if (policyTarget) policyTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      const windowTrigger = event.target.closest("[data-open-window]");
+      if (windowTrigger) {
+        openAchievementWindow(windowTrigger.dataset.openWindow, {
+          preset: windowTrigger.dataset.windowPreset || ""
+        });
+        return;
+      }
+      const closeWindowTrigger = event.target.closest("[data-ach-close]");
+      if (closeWindowTrigger) {
+        closeAchievementWindow();
+        return;
+      }
+      const newAchievementTrigger = event.target.closest("[data-ach-new]");
+      if (newAchievementTrigger) {
+        newAchievementRecord();
+        return;
+      }
+      const selectAchievementTrigger = event.target.closest("[data-ach-select]");
+      if (selectAchievementTrigger) {
+        selectAchievementForEdit(selectAchievementTrigger.dataset.achSelect);
+        return;
+      }
+      const deleteAchievementTrigger = event.target.closest("[data-ach-delete]");
+      if (deleteAchievementTrigger) {
+        deleteAchievementRecord();
         return;
       }
       const stageTrigger = event.target.closest("[data-stage-tab]");
@@ -1977,10 +2800,19 @@
       const backdrop = event.target.closest("#resetDialog");
       if (backdrop && event.target === backdrop) {
         closeResetDialog();
+        return;
+      }
+      const windowLayer = event.target.closest("#achievementLayer");
+      if (windowLayer && event.target === windowLayer) {
+        closeAchievementWindow();
       }
     });
 
     document.addEventListener("change", (event) => {
+      if (event.target.closest("#achievementForm")) {
+        markAchievementDirty();
+        return;
+      }
       const picker = event.target.closest("#weekPicker");
       if (picker) {
         flushSave();
@@ -2014,6 +2846,10 @@
     });
 
     document.addEventListener("input", (event) => {
+      if (event.target.closest("#achievementForm")) {
+        markAchievementDirty();
+        return;
+      }
       const reviewInput = event.target.closest("#reviewForm");
       if (reviewInput) {
         saveReviewDraft();
@@ -2027,6 +2863,11 @@
     });
 
     document.addEventListener("submit", (event) => {
+      if (event.target.id === "achievementForm") {
+        event.preventDefault();
+        saveAchievementForm();
+        return;
+      }
       if (event.target.id === "reviewForm") {
         event.preventDefault();
         saveReview();
@@ -2056,7 +2897,29 @@
 
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
+        if (achievementEditor.kind) {
+          event.preventDefault();
+          closeAchievementWindow();
+          return;
+        }
         closeSidebar();
+        return;
+      }
+      if (event.key === "Tab" && achievementEditor.kind) {
+        const shell = $("#achievementWindow");
+        if (!shell) return;
+        const focusable = $$('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])', shell)
+          .filter((element) => element.offsetParent !== null);
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !shell.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     });
 
