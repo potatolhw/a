@@ -1,5 +1,5 @@
 /* =========================================================
-   研途 · 保研规划台
+   本科升学规划台
    视觉方向：纸张 / 墨绿 / 朱砂 / 黄铜，编辑式成长档案
    ========================================================= */
 
@@ -7936,5 +7936,157 @@ body.window-open {
   .overview-hero .hero-chips .chip-light:nth-of-type(3),
   .overview-hero .hero-chips .chip-light:nth-of-type(4) {
     display: none;
+  }
+}
+
+/* =========================================================
+   自适应周节奏 · 模式提示与每周焦点
+   ========================================================= */
+
+.rhythm-mini-head h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.rhythm-mini-mode {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--rust-soft);
+  color: var(--rust-deep);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.rhythm-week-focus {
+  margin-top: 8px;
+  padding: 10px 12px 11px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.55);
+}
+
+.rhythm-week-focus-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-bottom: 5px;
+}
+
+.rhythm-week-focus-head span {
+  color: var(--ink-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.rhythm-week-focus-head small {
+  color: var(--muted-2);
+  font-size: 9px;
+}
+
+.rhythm-week-focus-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 18px;
+  margin: 0;
+  padding: 0 0 0 17px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.rhythm-week-focus-list li::marker {
+  color: var(--rust);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.rhythm-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(208, 91, 54, 0.18);
+  border-radius: 12px;
+  background: rgba(208, 91, 54, 0.055);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.rhythm-context-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rhythm-context-tag .dot {
+  flex: 0 0 auto;
+}
+
+.rhythm-context-reason {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.rhythm-context-keys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+
+.rhythm-context-keys > span:first-child {
+  color: var(--muted-2);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+}
+
+.rhythm-key-pill {
+  display: inline-flex;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f8edd8;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .rhythm-context {
+    gap: 5px 8px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    font-size: 10.5px;
+  }
+
+  .rhythm-context-reason {
+    flex-basis: 100%;
+  }
+
+  .rhythm-context-keys {
+    width: 100%;
+  }
+
+  .rhythm-week-focus-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    font-size: 10.5px;
   }
 }

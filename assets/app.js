@@ -1,4 +1,4 @@
-/* 研途 · 保研规划台 —— 交互与渲染
+/* 本科升学规划台 —— 交互与渲染
  * 无依赖、离线优先；所有进度保存在浏览器 localStorage。
  */
 (function () {
@@ -10,7 +10,9 @@
     return;
   }
 
-  const STORAGE_KEY = "yantu.baoyan.planner.v1";
+  const STORAGE_KEY = "undergrad.planner.v1";
+  const LEGACY_STORAGE_PATTERN = /^[a-z0-9]+\.baoyan\.planner\.v1$/i;
+  const APP_NAME = "本科升学规划";
   const PAGE_IDS = ["dashboard", "weekly", "roadmap", "targets"];
   const PAGE_TITLES = {
     dashboard: "总览",
@@ -19,6 +21,15 @@
     targets: "目标与档案"
   };
   const DAY_NAMES = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  const RHYTHM_WEEKDAYS = [
+    { day: "周一", en: "MON" },
+    { day: "周二", en: "TUE" },
+    { day: "周三", en: "WED" },
+    { day: "周四", en: "THU" },
+    { day: "周五", en: "FRI" },
+    { day: "周六", en: "SAT" },
+    { day: "周日", en: "SUN" }
+  ];
   const DAY_MS = 86400000;
   const BUFFER_TEXT = "缓冲周：补进度 / 清尾未完成事项，不排新主线";
   const BUFFER_FOCUS = "缓冲周：补进度 / 清尾未完成事项，不排新主线";
@@ -618,9 +629,23 @@
   let hasSavedState = false;
   let loadNotice = "";
   let state;
+  let legacyStorageKey = "";
 
   try {
-    const rawSaved = localStorage.getItem(STORAGE_KEY);
+    let rawSaved = localStorage.getItem(STORAGE_KEY);
+    if (!rawSaved) {
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const candidate = localStorage.key(index);
+        if (candidate && candidate !== STORAGE_KEY && LEGACY_STORAGE_PATTERN.test(candidate)) {
+          const legacyRaw = localStorage.getItem(candidate);
+          if (legacyRaw) {
+            rawSaved = legacyRaw;
+            legacyStorageKey = candidate;
+            break;
+          }
+        }
+      }
+    }
     if (rawSaved) {
       state = normalizeState(JSON.parse(rawSaved));
       hasSavedState = true;
@@ -629,6 +654,13 @@
     loadNotice = "本地数据读取失败，已载入初始计划。";
   }
   if (!state) state = makeDefaultState();
+  if (legacyStorageKey) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (error) {
+      /* 旧存储键仍保留原数据；下次保存时会重试写入新键。 */
+    }
+  }
 
   let selectedWeekKey = context.week.key;
   let selectedStageId = context.week.stage ? context.week.stage.id : PLAN.stages[0].id;
@@ -861,20 +893,25 @@
   }
 
   function weekRuleNoteHTML(week) {
-    let label = "每月最后一周";
-    let text = "更新简历 / 作品集 · 检查排名与 GPA · 调整下月计划。";
+    let label = "本周复盘";
+    let text = "周日 30 min：回看本周焦点、最低交付与下周三大事。";
     if (week.isBuffer) {
       label = "缓冲周";
       text = "不排新主线，补齐未完成事项，为下月留出空间。";
     } else if (week.weekNo === 4) {
       label = "月度复盘周";
+      text = "更新简历 / 作品集 · 检查排名与 GPA · 调整下月计划。";
     }
     return `<div class="week-rule-note"><span>${label}：</span><span>${text}</span></div>`;
   }
 
   function weekChipsHTML(week) {
     const chips = [];
-    if (week.isBuffer) chips.push('<span class="pill pill-jade">缓冲周</span>');
+    if (week.isBuffer) {
+      chips.push('<span class="pill pill-jade">缓冲周</span>');
+    } else {
+      chips.push(`<span class="pill pill-soft">${escapeHTML(rhythmModeForWeek(week).mode.label)}</span>`);
+    }
     if (week.weekNo === 4) chips.push('<span class="pill pill-gold">月度复盘周</span>');
     if (Object.prototype.hasOwnProperty.call(PLAN.focusOverrides, week.key)) chips.push('<span class="pill pill-rust">本周任务</span>');
     chips.push(`<span class="pill pill-ink">计划第 ${week.planIndex} 周</span>`);
@@ -1078,7 +1115,7 @@
     renderPage(page);
     updateChrome();
     if (page === "weekly") updateProgressUI(selectedWeekKey);
-    document.title = `${PAGE_TITLES[page]} · 研途`;
+    document.title = `${PAGE_TITLES[page]} · ${APP_NAME}`;
     closeSidebar();
 
     if (options.scrollTarget) {
@@ -1162,20 +1199,23 @@
     </section>`;
   }
 
-  function rhythmMiniHTML() {
+  function rhythmMiniHTML(week) {
     const todayName = DAY_NAMES[context.today.getDay()];
-    const rows = PLAN.weeklyRhythm.map((day) => `<li class="${day.day === todayName ? "is-today" : ""}">
+    const rhythm = rhythmModeForWeek(week);
+    const mode = rhythm.mode;
+    const rows = rhythmDaysForWeek(week, rhythm).map((day) => `<li class="${day.day === todayName ? "is-today" : ""}">
       <span class="rhythm-mini-day">${escapeHTML(day.day)}</span>
       <span class="dot tone-${escapeHTML(day.tone)}"></span>
       <span>${escapeHTML(day.name)}</span>
     </li>`).join("");
+    const foot = (mode.dailyHabits || []).slice(0, 2).join(" · ");
     return `<section class="rhythm-mini">
       <div class="rhythm-mini-head">
-        <h3>本周节奏</h3>
+        <h3>本周节奏<span class="rhythm-mini-mode">${escapeHTML(mode.label)}</span></h3>
         <button type="button" data-nav="weekly">完整节奏 →</button>
       </div>
       <ul class="rhythm-mini-list">${rows}</ul>
-      <div class="rhythm-mini-foot">每天 30–60 min 英语 · 一周约 12–18h 弹性时间</div>
+      <div class="rhythm-mini-foot">${escapeHTML(foot)}</div>
     </section>`;
   }
 
@@ -2043,7 +2083,7 @@
         </section>
         <aside class="aside-stack">
           ${nextKeyAsideHTML()}
-          ${rhythmMiniHTML()}
+          ${rhythmMiniHTML(week)}
         </aside>
       </div>
 
@@ -2055,6 +2095,87 @@
   /* =========================================================
      6. 周节奏
      ========================================================= */
+
+  function rhythmModeForWeek(week) {
+    const modes = PLAN.weeklyRhythmModes || {};
+    const fallback = modes.foundation || {
+      label: "基础学期",
+      kicker: "按阶段调整的周节奏",
+      tone: "jade",
+      summary: "",
+      dailyHabits: [],
+      conflictOrder: [],
+      timeBudget: "",
+      specialRules: [],
+      days: []
+    };
+    const choose = (id, reason) => {
+      const exists = Boolean(modes[id]);
+      return { id: exists ? id : "foundation", mode: exists ? modes[id] : fallback, reason };
+    };
+    if (week.isBuffer) {
+      return choose("buffer", "第 5 周缓冲：补进度、清尾，不启动新主线");
+    }
+    const content = String(week.content || "");
+    const refs = week.keyRefs || [];
+    if (/期末|考试|期中/.test(content)) {
+      return choose("exam", "本周含期中 / 期末或考试任务：课程与 GPA 优先");
+    }
+    const englishRef = refs.find((ref) => ref.phase === "english");
+    if (englishRef) {
+      return choose("english-week", `本周有 ${englishRef.tag} 关键节点：英语保持手感`);
+    }
+    const projectRef = refs.find((ref) => ref.phase === "project");
+    if (projectRef) {
+      return choose("research", "本周要启动 / 推进项目 3：科研与论文优先");
+    }
+    const competitionRef = refs.find((ref) => ref.phase === "competition");
+    if (competitionRef) {
+      return choose("sprint", `本周有 ${competitionRef.tag} 关键节点：限时训练与补题`);
+    }
+    const month = week.monthKey;
+    if (month === "2029-10") {
+      return choose("post-offer", "待录取后的过渡：大四课程、毕设与提前进组");
+    }
+    if (month === "2029-09") {
+      return choose("qualify", "9 月校内推免资格与系统确认窗口");
+    }
+    if (month >= "2029-06" && month <= "2029-08") {
+      return choose("camp", "6–8 月夏令营 / 预推免考核窗口");
+    }
+    if (month >= "2029-03" && month <= "2029-05") {
+      return choose("application", "3–5 月套磁、投递与申请材料窗口");
+    }
+    if (month >= "2029-01" && month <= "2029-02") {
+      return choose("application-prep", "大三寒假：论文、选校与申请材料打磨");
+    }
+    if (/寒假|春节/.test(content) || ["2027-01", "2028-01", "2027-02", "2028-02"].includes(month)) {
+      return choose("vacation", "寒假 / 春节：没有课程表，使用假期自主节奏");
+    }
+    if (month === "2027-07" || month === "2027-08" || month === "2028-07" || month === "2028-08") {
+      return choose("summer", "暑期没有课表：深度块与可验证产出");
+    }
+    if (week.stage && week.stage.id === "stage-3") {
+      return choose("research", "大三上：科研、项目 3 与论文产出");
+    }
+    if (week.stage && week.stage.id === "stage-2") {
+      return choose("project", "大二：系统课与项目 1 / 2 并行");
+    }
+    return choose("foundation", "大一：夯实课程与编程习惯");
+  }
+
+  function rhythmDaysForWeek(week, rhythm) {
+    const template = rhythm.mode && Array.isArray(rhythm.mode.days) ? rhythm.mode.days : [];
+    return RHYTHM_WEEKDAYS.map((meta, index) => {
+      const day = template[index] || { name: "弹性时间", tone: "ink", items: ["按本周焦点安排"] };
+      return { ...meta, ...day, weekend: index >= 5 };
+    });
+  }
+
+  function rhythmWeekTasks(week) {
+    if (week.isBuffer) return [];
+    return getFocusTasks(week).filter((task) => task && task !== BUFFER_FOCUS && !/^(每天|每日|周日复盘|周复盘)/.test(task));
+  }
 
   function dayCardHTML(day, highlightToday) {
     const isToday = highlightToday && day.day === DAY_NAMES[context.today.getDay()];
@@ -2127,10 +2248,21 @@
     const draft = state.reviewDrafts[week.key] || state.reviews[week.key] || {};
     const review = state.reviews[week.key] || null;
     const highlightToday = context.today >= week.monday && context.today <= week.sunday;
-    const days = PLAN.weeklyRhythm.map((day) => dayCardHTML(day, highlightToday)).join("");
-    const daily = PLAN.dailyHabits.map((habit) => `<span>${escapeHTML(habit)}</span>`).join('<span class="strip-divider"></span>');
-    const priority = PLAN.conflictOrder.map((step, index) => `${index ? '<span class="priority-arrow">›</span>' : ""}<span class="priority-step${index === 0 ? " is-first" : ""}">${escapeHTML(step)}</span>`).join("");
-    const rules = PLAN.specialRules.map((rule) => `<div class="rule-card"><h4>${escapeHTML(rule.title)}</h4><p>${escapeHTML(rule.text)}</p></div>`).join("");
+    const rhythm = rhythmModeForWeek(week);
+    const mode = rhythm.mode;
+    const days = rhythmDaysForWeek(week, rhythm).map((day) => dayCardHTML(day, highlightToday)).join("");
+    const dailyHabits = mode.dailyHabits || [];
+    const priorityOrder = mode.conflictOrder || [];
+    const ruleList = mode.specialRules || [];
+    const daily = dailyHabits.map((habit) => `<span>${escapeHTML(habit)}</span>`).join('<span class="strip-divider"></span>');
+    const priority = priorityOrder.map((step, index) => `${index ? '<span class="priority-arrow">›</span>' : ""}<span class="priority-step${index === 0 ? " is-first" : ""}">${escapeHTML(step)}</span>`).join("");
+    const rules = ruleList.map((rule) => `<div class="rule-card"><h4>${escapeHTML(rule.title)}</h4><p>${escapeHTML(rule.text)}</p></div>`).join("");
+    const keyRefs = keyWeekRefs(week);
+    const keyPills = keyRefs.map((key) => `<span class="rhythm-key-pill">${escapeHTML(key.short || key.title)}</span>`).join("");
+    const weekFocusTasks = rhythmWeekTasks(week);
+    const weekFocusList = weekFocusTasks.length
+      ? `<div class="rhythm-week-focus"><div class="rhythm-week-focus-head"><span>本周要穿插的焦点</span><small>随周次更新 · 与下方清单同步</small></div><ol class="rhythm-week-focus-list">${weekFocusTasks.map((task) => `<li>${escapeHTML(task)}</li>`).join("")}</ol></div>`
+      : "";
     const reviewFields = REVIEW_FIELDS.map((field) => reviewFieldHTML(field, draft[field.key] || "")).join("");
     const savedState = review && review.updatedAt
       ? `上次保存：${formatDateTime(review.updatedAt)}`
@@ -2142,7 +2274,7 @@
     if (!root) return;
 
     root.innerHTML = `
-      ${pageHeadHTML("WEEKLY RHYTHM", "周节奏", "固定节奏 + 最低交付，让每一周都有可验证的推进。考试前两周降项目，竞赛前两周集中训练。")}
+      ${pageHeadHTML("WEEKLY RHYTHM", "周节奏", "周节奏随进度推进：期末考试、假期、竞赛 / 认证周、申请准备、夏令营、校内资格与录取后过渡自动切换；切换周次即可看到该周适用的模式与具体焦点。")}
       <section class="card week-toolbar" aria-label="选择周次">
         <div class="week-select-wrap">
           <label for="weekPicker">切换周次 · ${escapeHTML(selectedLabel)}</label>
@@ -2164,22 +2296,28 @@
         </div>
       </section>
 
-      <section class="card rhythm-board" aria-labelledby="rhythmTitle">
+      <section class="card rhythm-board" data-rhythm-mode="${escapeHTML(rhythm.id)}" aria-labelledby="rhythmTitle">
         <div class="card-head">
           <div>
-            <div class="eyebrow">FIXED RHYTHM</div>
-            <h2 id="rhythmTitle">每周固定节奏</h2>
-            <p class="card-sub">周二 / 周四晚轮换算法、系统与论文；周三晚留给实验室或项目；周六留给整块时间。</p>
+            <div class="eyebrow">ADAPTIVE RHYTHM · ${escapeHTML(mode.kicker)}</div>
+            <h2 id="rhythmTitle">本周节奏 · ${escapeHTML(mode.label)}</h2>
+            <p class="card-sub">${escapeHTML(mode.summary)}</p>
           </div>
           <span class="pill pill-soft">${week.key === currentWeek.key ? "当前周" : "所选周"}</span>
         </div>
+        <div class="rhythm-context">
+          <span class="rhythm-context-tag"><i class="dot tone-${escapeHTML(mode.tone || "jade")}"></i>${escapeHTML(weekName(week))} 适用</span>
+          <span class="rhythm-context-reason">${escapeHTML(rhythm.reason)}</span>
+          ${keyRefs.length ? `<span class="rhythm-context-keys"><span>本周关键</span>${keyPills}</span>` : ""}
+        </div>
+        ${weekFocusList}
         <div class="daily-strip"><strong>每日底线</strong>${daily}</div>
         <div class="week-grid">${days}</div>
         <div class="rhythm-bottom">
           <div class="priority-card">
             <h4>冲突排序</h4>
             <div class="priority-ladder">${priority}</div>
-            <p class="muted-note">${escapeHTML(PLAN.timeBudget)}</p>
+            <p class="muted-note">${escapeHTML(mode.timeBudget || "")}</p>
           </div>
           ${rules}
         </div>
@@ -2593,7 +2731,7 @@
 
   function exportState() {
     const payload = {
-      app: "研途 · 保研规划台",
+      app: "本科升学规划台",
       schema: PLAN.version,
       exportedAt: new Date().toISOString(),
       state
@@ -2602,7 +2740,7 @@
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `研途-保研规划-备份-${formatYMD(context.today).replace(/\./g, "")}.json`;
+    anchor.download = `本科升学规划-备份-${formatYMD(context.today).replace(/\./g, "")}.json`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -2957,7 +3095,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (!/^https?:$/.test(window.location.protocol) || !window.isSecureContext) return;
     navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch((error) => {
-      console.warn("研途：Service Worker 注册失败", error);
+      console.warn(`${APP_NAME}：Service Worker 注册失败`, error);
     });
   }
 
